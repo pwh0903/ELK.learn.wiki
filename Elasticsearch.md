@@ -1,3 +1,47 @@
+# 简介
+Elasticsearch是一个高可扩展性开源全文搜索和分析引擎
+
+## 基本概念
+- [官方文档](https://www.elastic.co/guide/en/elasticsearch/reference/current/_basic_concepts.html)
+### Near Realtime(NTR)
+- 近乎实时的搜索平台, 延迟很低(通常一秒)
+
+### Cluster
+- 一个或多个node的集合, 一起保存全部数据, 提供索引
+- Cluster通过唯一的name识别, 默认'elasticsearch'
+- name很重要, node通过设置cluster name加入
+- 确保不要让name重复
+
+### Node
+- node是cluster中的单个服务器, 用来存放数据和参与cluster的索引和搜索功能
+- node通过name识别, 默认为随机的UUID, 可以设置
+- node通过设置cluster name加入集群, 默认加入elasticsearch集群
+
+### Index
+- index是有相似特征的文件你的集合
+- 比如一个index存放客户信息, 另一个index存放日志
+- index通过name(必须为小写)区分
+
+### Type
+- 在一个index中, 可以定义一个或多个type
+- type是index中逻辑上的分类
+- 比如有一个blog的index, 里面有user type的数据和blog type的数据
+
+### Document
+- document是可被检索的基础单位
+- document用JSON格式表示
+
+### Shards&Replicas
+- 在单个node上存放整个index的数据容易产生瓶颈
+- 将index细分为shard可以解决这个问题, 创建index时可指定shards的数量, 每个shard有index的全部功能, 可以被放在集群的任意node上
+- shard使水平扩展变为可能, 可以在多个shards上同时进行并行/分布式操作以提高性能
+- replica shards作为shards的备份, 为数据提供了冗余
+- replica作为shard的备份, 不能和它的源shard存放在同一node上
+- 可以对所有replica进行搜索, 提高了性能
+
+每个index都可以被分为多个shards, 每个index也可以有0个或多个replicas, index的shard和replica数在index创建时指定, 在index创建后, 可以动态更改replica数量, 但是不能更改shard数量, 默认每个index分配5个shards, 每个shard一个replica
+- 每个shard是一个Lucene index, 单个Lucene index最大存放2147483519个document, 通过[_cat/shards](https://www.elastic.co/guide/en/elasticsearch/reference/current/cat-shards.html) api监控shards大小
+
 # 安装配置
 ## 0. 需求
 - 至少java 8
@@ -10,6 +54,7 @@ rpm -i elasticsearch-5.4.0.rpm
 ```
 
 ## 2. 启动
+- elasticsearch默认使用9200提供REST API
 ```
 systemctl daemon-reload
 systemctl enable elasticsearch.service
@@ -183,15 +228,29 @@ vi /etc/security/limits.conf nproc=2048
 ```
 
 
-# 常用命令
+# 常用API
+使用REST API与node/cluster交互
+- 检查cluster/node/index健康,状态和统计信息
+- 管理cluster/node/index中的数据和元数据
+- 进行CRUD(create read update delete)和搜索操作
+- 执行高级搜索指令, 如分页, 排列, 过滤, 脚本, 聚合等
 ## 集群健康状态
+- 使用_cat API
+- 返回green/yellow/red, green表示所有功能正常运行, yellow表示数据可用但是没有replicas, red表示有数据不可用
+- 即便是red, 也可以提供部分功能, 但是需要尽快修复
+```
 curl -XGET 'localhost:9200/_cat/health?v&pretty'
+```
 
 ## 节点列表
+```
 curl -XGET 'localhost:9200/_cat/nodes?v&pretty'
+```
 
 ## indices列表
+```
 curl -XGET 'localhost:9200/_cat/indices?v&pretty'
+```
 
 ## 创建一个index
 curl -XPUT 'localhost:9200/customer?pretty&pretty'
